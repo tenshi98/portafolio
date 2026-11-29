@@ -642,12 +642,12 @@ var experiencia = [
                     + "<br/>•	Diseño y retoque de imágenes, portadas y otras artes."
                     + "<br/>•	Implementación de SEO y SEM en los sitios.",
         proyectos : [
-            {Link: "https://deimoscorp.cl/",                Nombre: "Creación sitio web Deimos Corp"},
-            {Link: "https://csjpro.cl/",                    Nombre: "Creación sitio web Comercial San Joaquin"},
-            {Link: "https://deimosmetrics.com",             Nombre: "Creación sitio web Deimos Metrics (Offline)"},
-            {Link: "https://orionix.cl/",                   Nombre: "Creación sitio web Orionix (Offline)"},
-            {Link: "https://inverpas.deimoscorp.cl/index",  Nombre: "Creación sitio web Inverpas"},
-            {Link: "https://stepclean.deimoscorp.cl/",      Nombre: "Creación sitio web Step Clean"},
+            {Link: "https://web-deimoscorp.digitalcreations.cl/",     Nombre: "Creación sitio web Deimos Corp"},
+            {Link: "https://web-csjpro.digitalcreations.cl/",         Nombre: "Creación sitio web Comercial San Joaquin"},
+            {Link: "https://web-deimosmetrics.digitalcreations.cl/",  Nombre: "Creación sitio web Deimos Metrics (Offline)"},
+            {Link: "https://web-orionix.digitalcreations.cl/",        Nombre: "Creación sitio web Orionix (Offline)"},
+            {Link: "https://web-inverpas.digitalcreations.cl/",       Nombre: "Creación sitio web Inverpas"},
+            {Link: "https://web-stepclean.digitalcreations.cl/",      Nombre: "Creación sitio web Step Clean"},
         ]
     },
     {
@@ -907,7 +907,7 @@ var proyectos = [
         ],
         Links : [
             {Link: "https://github.com/tenshi98/proyecto_inverpas",   Icon: "fas fa-code", Text: "Código Fuente"},
-            {Link: "https://inverpas.deimoscorp.cl/",                 Icon: "fas fa-link", Text: "Sitio Web"},
+            {Link: "https://web-inverpas.digitalcreations.cl/",       Icon: "fas fa-link", Text: "Sitio Web"},
         ]
     },
     {
@@ -932,7 +932,7 @@ var proyectos = [
         ],
         Links : [
             {Link: "https://github.com/tenshi98/sitio_web_StepClean",   Icon: "fas fa-code", Text: "Código Fuente"},
-            {Link: "https://stepclean.deimoscorp.cl/",                             Icon: "fas fa-link", Text: "Sitio Web"},
+            {Link: "https://web-stepclean.digitalcreations.cl/",        Icon: "fas fa-link", Text: "Sitio Web"},
         ]
     },
     {
@@ -957,7 +957,7 @@ var proyectos = [
         ],
         Links : [
             {Link: "https://github.com/tenshi98/sitio_web_Orionix",   Icon: "fas fa-code", Text: "Código Fuente"},
-            {Link: "https://orionix.cl/",                             Icon: "fas fa-link", Text: "Sitio Web (Offline)"},
+            {Link: "https://web-orionix.digitalcreations.cl/",        Icon: "fas fa-link", Text: "Sitio Web (Offline)"},
         ]
     },
     {
@@ -982,7 +982,7 @@ var proyectos = [
         ],
         Links : [
             {Link: "https://github.com/tenshi98/sitio_web_DeimosMetrics",  Icon: "fas fa-code", Text: "Código Fuente"},
-            {Link: "https://deimosmetrics.com/",                           Icon: "fas fa-link", Text: "Sitio Web (Offline)"},
+            {Link: "https://web-deimosmetrics.digitalcreations.cl//",      Icon: "fas fa-link", Text: "Sitio Web (Offline)"},
         ]
     },
     {
@@ -1063,7 +1063,7 @@ var proyectos = [
         ],
         Links : [
             {Link: "https://github.com/tenshi98/sitio_web_ComercialSanJoaquin",  Icon: "fas fa-code", Text: "Código Fuente"},
-            {Link: "https://csjpro.cl/",                                         Icon: "fas fa-link", Text: "Sitio Web"},
+            {Link: "https://web-csjpro.digitalcreations.cl/",                    Icon: "fas fa-link", Text: "Sitio Web"},
         ]
     },
     {
@@ -1186,7 +1186,7 @@ var proyectos = [
         ],
         Links : [
             {Link: "https://github.com/tenshi98/sites_deimoscorp", Icon: "fas fa-code", Text: "Código Fuente (Version antigua)"},
-            {Link: "https://deimoscorp.cl/",                       Icon: "fas fa-link", Text: "Sitio Web"},
+            {Link: "https://web-deimoscorp.digitalcreations.cl/",  Icon: "fas fa-link", Text: "Sitio Web"},
         ]
     },
     {

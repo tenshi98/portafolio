@@ -544,6 +544,10 @@ MOD: MARKER OUTLINE
 
 /************************* Grupo de botones para los filtros *************************/
 .radio-group {margin: 0;}
+.course-search {position: relative;margin: 15px 0 0;}
+.course-search i {position: absolute;left: 14px;top: 50%;transform: translateY(-50%);color: var(--text-text3-color);pointer-events: none;}
+.course-search input {width: 100%;box-sizing: border-box;padding: 10px 14px 10px 38px;font-size: 15px;background: transparent;color: inherit;border: 1px solid var(--text-text3-color);border-radius: 25px;outline: none;transition: border-color 0.3s ease;}
+.course-search input:focus {border-color: var(--btn-colorbg);}
 .radio-group .radio-label {cursor: pointer;display: inline-flex;justify-content: center;align-items: center;padding: 0 5px;}
 .radio-group .radio-label input[type="radio"] {display: none;}
 .radio-group .radio-text {color: var(--text-text3-color); /* Gris en reposo */font-size: 16px;padding-bottom: 5px;position: relative;transition: color 0.3s ease;}

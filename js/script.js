@@ -341,9 +341,20 @@ async function load_experiencia() {
 }
 /***************************************/
 //cargo los cursos
+let categoriaCursoActual = "all";
+function normalizarTexto(t) {
+  return String(t || "")
+    .replace(/<[^>]*>/g, " ")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/"/g, "&quot;");
+}
+
 async function load_cursos() {
   const contentDiv = document.getElementById("modal-display");
   contentDiv.innerHTML = "";
+  categoriaCursoActual = "all";
 
   // Botones de filtro
   const filters = [
@@ -392,6 +403,10 @@ async function load_cursos() {
         <h3>Revisa los últimos cursos y capacitaciones que he realizado.</h3>
       </div>
       <div class="radio-group">${filterBtns}</div>
+      <div class="course-search">
+        <i class="fas fa-search"></i>
+        <input type="search" id="searchCursos" placeholder="Buscar curso por título o descripción..." oninput="filterSelectionCursos()" autocomplete="off">
+      </div>
       <article style="padding:25px;">
         <div class="row example-basic">
           <ul class="timeline" id="IDCursosModal">
@@ -414,16 +429,17 @@ async function load_cursos() {
                           const categorias = Array.isArray(curso.Categoria)
                             ? curso.Categoria.join(" ")
                             : curso.Categoria;
+                          const dataSearch = normalizarTexto(curso.Nombre + " " + (curso.TextLink || "") + " " + (curso.Contenido || ""));
                           if (curso.Contenido && curso.Contenido.trim() !== "") {
                             return `
-                              <details class="curso ${categorias}">
+                              <details class="curso ${categorias}" data-search="${dataSearch}">
                                 <summary>${curso.Nombre}. ${link}${textLink}${linkClose}.</summary>
                                 <p>${curso.Contenido}</p><br/>
                               </details>
                             `;
                           } else {
                             return `
-                              <p class="curso ${categorias}">• ${curso.Nombre}. ${link}${textLink}${linkClose}.</p>
+                              <p class="curso ${categorias}" data-search="${dataSearch}">• ${curso.Nombre}. ${link}${textLink}${linkClose}.</p>
                             `;
                           }
                         })
@@ -459,6 +475,12 @@ function filterSelection(c) {
 
 function filterSelectionCursos(categoria) {
 
+    if (categoria !== undefined) categoriaCursoActual = categoria;
+    categoria = categoriaCursoActual;
+
+    const input = document.getElementById("searchCursos");
+    const term  = input ? normalizarTexto(input.value.trim()) : "";
+
     document.querySelectorAll("#IDCursosModal .timeline-item").forEach(item => {
 
         const cursos = item.querySelectorAll(".curso");
@@ -467,8 +489,8 @@ function filterSelectionCursos(categoria) {
         cursos.forEach(curso => {
 
             const mostrar =
-                categoria === "all" ||
-                curso.classList.contains(categoria);
+                (categoria === "all" || curso.classList.contains(categoria)) &&
+                (!term || (curso.dataset.search || "").includes(term));
 
             curso.style.display = mostrar ? "" : "none";
 
