@@ -436,6 +436,7 @@
       "</div>" +
       '<div id="ci-progress"></div>' +
       (error ? `<div class="ci-error">${esc(error)}</div>` : "") +
+      '<p class="ci-note"><i class="fas fa-microchip"></i> La velocidad de respuesta dependerá de tu equipo: si tu navegador puede usar la GPU (WebGPU) será mucho más rápida; de lo contrario se usará solo el procesador (CPU) y puede ser lenta.</p>' +
       '<p class="ci-note">La primera carga descarga el modelo (puede tardar según tu conexión). Al cerrar esta ventana se libera la memoria y se borra el caché descargado. ' +
       "Son modelos pequeños: pueden equivocarse, por eso solo reciben fragmentos del portafolio como contexto.</p></div>";
     root.querySelectorAll("[data-model]").forEach((b) =>
