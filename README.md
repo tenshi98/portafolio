@@ -25,3 +25,6 @@ Si encontraste cualquier valor en este proyecto o quieres contribuir, aquí est�
 ---
 
 ⌨️ por [Víctor Reyes](https://github.com/tenshi98) 😊
+## Chat IA
+
+Botón "Chat IA" del menú: chat que corre 100% en el navegador (wllama/llama.cpp WASM) y responde solo con el contenido de `js/data.js`. Toda la lógica está en `js/chat.js`. Los modelos (Gemma 3 270M, Qwen 2.5 0.5B, Qwen 3 0.6B, todos <500 MB) se descargan desde Hugging Face; opcionalmente se pueden poner en `models/` (ver `models/README.md`). Al cerrar el modal se libera la memoria y se borra el caché.
