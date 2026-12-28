@@ -359,6 +359,7 @@ async function load_cursos() {
   // Botones de filtro
   const filters = [
     { label: "Mostrar Todos",             value: "all" },
+    { label: "Anthropic",                 value: "Anthropic" },
     { label: "IA Generativa",             value: "IAGenerativa" },
     { label: "Agentes IA",                value: "AgentesIA" },
     { label: "LLM Engineering",           value: "LLMEngineering" },
