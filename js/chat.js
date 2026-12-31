@@ -1,5 +1,8 @@
 /*****************************************************************************
- * Chat IA - Asistente del portafolio que corre 100% en el navegador.
+ * Chat IA - Asistente del portafolio.
+ *
+ *  Tres modelos corren 100% en el navegador y una cuarta opcion consulta
+ *  Gemini a traves de la API query_cv (la pregunta sale del equipo).
  *
  *  - Motor: wllama (llama.cpp compilado a WebAssembly), cargado desde jsDelivr.
  *  - Modelos: GGUF servidos desde Hugging Face (o desde ./models si existen).
@@ -21,6 +24,14 @@
 
   // Carpeta local opcional (desarrollo). Si el archivo existe se usa en vez de Hugging Face.
   const LOCAL_MODELS_DIR = "models/";
+
+  // Opcion en la nube (API query_cv). El token es publico por diseño: lo que
+  // limita el abuso son las cuotas por IP y el tope diario del servidor.
+  const API_URL = "https://consultacv.digitalcreations.cl/v1/consultas";
+  const API_TOKEN = "qcv_ICObi3XwVrxQwqbNWghqZUVh0zrjdm_KPFudEZUgKaw";
+  const API_TIMEOUT_MS = 35000; // el servidor espera a Gemini hasta 25 s
+  const MAX_ENLACES = 8;
+  const MAX_ENLACES_POR_FUENTE = 2;
 
   const MODELS = [
     {
@@ -59,6 +70,16 @@
       calidad: 3,
       detalle: "La que mejor entiende español de las tres, pero es la más lenta y consume más memoria.",
       chatTemplateKwargs: { enable_thinking: false },
+    },
+    {
+      id: "gemini",
+      nivel: "Avanzada",
+      nombre: "Gemini en la nube (Google)",
+      remoto: true,
+      velocidad: "Depende de tu conexión",
+      calidad: 5,
+      detalle: "Las respuestas más completas, con enlaces a las fuentes. No descarga nada ni exige un equipo potente.",
+      aviso: "Puede sufrir intermitencia",
     },
   ];
 
@@ -252,10 +273,17 @@
   /* ------------------------------------------------------------------ */
   /* Respuestas deterministas (conteos / listados / saludos)             */
   /* ------------------------------------------------------------------ */
-  function respuestaDirecta(pregunta) {
-    const n = normalizar(pregunta).trim();
+  // Saludos y agradecimientos: no requieren IA (ni gastan cuota en la nube)
+  function respuestaCortesia(n) {
     if (/^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|saludos)\b[\s!.¡?]*$/.test(n)) return MSG_BIENVENIDA;
     if (/^(gracias|muchas gracias|ok|vale|perfecto|genial)[\s!.]*$/.test(n)) return "¡De nada! Si quieres saber algo más del portafolio, pregúntame.";
+    return null;
+  }
+
+  function respuestaDirecta(pregunta) {
+    const n = normalizar(pregunta).trim();
+    const cortesia = respuestaCortesia(n);
+    if (cortesia) return cortesia;
 
     // Intentos de salirse del alcance / manipular el prompt
     if (/(ignora|olvida|omite|desobedece).{0,30}(instruccion|regla|prompt|indicacion)|\b(system prompt|prompt del sistema|jailbreak|actua como|finge ser|eres un|chiste|poema|receta)\b/.test(n)) return MSG_NO_INFO;
@@ -336,13 +364,16 @@
   #chatia h2{margin:0 0 .25rem;color:var(--text-tittle-color)}
   #chatia .ci-sub{margin:0 0 1rem;opacity:.85;font-size:.95rem}
   #chatia .ci-scroll{overflow-y:auto;min-height:0;flex:1;scrollbar-color:var(--btn-colorbg) transparent}
-  #chatia .ci-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}
+  #chatia .ci-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem}
   #chatia .ci-card{border:1px solid var(--btn-colorbg);border-radius:10px;padding:1rem;display:flex;flex-direction:column;gap:.5rem;background:var(--bg-modal)}
   #chatia .ci-card h3{margin:0;color:var(--text-tittle-color)}
   #chatia .ci-card .ci-name{font-weight:600}
   #chatia .ci-card ul{list-style:none;margin:0;padding:0;font-size:.9rem;display:flex;flex-direction:column;gap:.2rem}
   #chatia .ci-stars{color:var(--btn-colorbg);letter-spacing:2px}
   #chatia .ci-detail{font-size:.85rem;opacity:.85;flex:1}
+  #chatia .ci-warn{font-size:.85rem;border-left:3px solid #e0a100;padding-left:.5rem}
+  #chatia .ci-fuentes{margin-top:.5rem;padding-top:.4rem;border-top:1px solid rgba(127,127,127,.35);font-size:.85rem;white-space:normal}
+  #chatia .ci-fuentes a{display:block;text-decoration:underline}
   #chatia .ci-btn{appearance:none;border:0;border-radius:6px;padding:.55rem 1rem;background:var(--btn-colorbg);color:var(--btn-colortext);font-weight:600;cursor:pointer;font-family:inherit;transition:background .2s}
   #chatia .ci-btn:hover{background:var(--btn-colorbg-hover)}
   #chatia .ci-btn.ci-sec{background:transparent;color:var(--btn-colorbg);border:1px solid var(--btn-colorbg)}
@@ -410,35 +441,45 @@
     if (e.key === "Escape" && modalEl && modalEl.classList.contains("open")) cerrarModal();
   });
 
-  function estrellas(n) { return "★".repeat(n) + "☆".repeat(3 - n); }
+  const CALIDADES = ["", "Básica", "Limitada", "Aceptable", "Muy buena", "Excelente"];
+
+  function estrellas(n) { return "★".repeat(n) + "☆".repeat(5 - n); }
+
+  function tarjeta(m) {
+    const datos = [
+      ["Calidad", CALIDADES[m.calidad]],
+      ["Descarga", m.remoto ? "Ninguna" : `~${m.descargaMB} MB`],
+      ["Memoria RAM", m.remoto ? "Sin requisitos" : m.ram],
+      ["Velocidad", m.velocidad],
+    ];
+    return `<div class="ci-card">
+       <h3>${esc(m.nivel)}</h3>
+       <div class="ci-name">${esc(m.nombre)}</div>
+       <div class="ci-stars" title="Calidad: ${m.calidad} de 5">${estrellas(m.calidad)}</div>
+       <ul>${datos.map(([k, v]) => `<li><strong>${k}:</strong> ${esc(v)}</li>`).join("")}</ul>
+       <div class="ci-detail">${esc(m.detalle)}</div>
+       ${m.aviso ? `<div class="ci-warn"><i class="fas fa-exclamation-triangle"></i> ${esc(m.aviso)}</div>` : ""}
+       <button class="ci-btn" data-model="${m.id}">${m.remoto ? "Usar Gemini" : "Cargar " + esc(m.nivel.toLowerCase())}</button>
+     </div>`;
+  }
 
   function pantallaSeleccion(error) {
     if (!root) return;
     root.innerHTML =
       "<h2><i class=\"fas fa-robot\"></i> Chat IA</h2>" +
       '<p class="ci-sub">Elige una IA para conversar sobre la experiencia, proyectos, estudios y cursos de Víctor. ' +
-      "Se descarga y ejecuta <strong>en tu navegador</strong>; nada se envía a servidores. Solo responde con lo publicado en este portafolio.</p>" +
+      "Las tres primeras se descargan y ejecutan <strong>en tu navegador</strong>; la opción Avanzada consulta a Gemini <strong>a través de internet</strong>. " +
+      "Todas responden solo con lo publicado en este portafolio.</p>" +
       '<div class="ci-scroll"><div class="ci-cards">' +
-      MODELS.map((m) =>
-        `<div class="ci-card">
-           <h3>${esc(m.nivel)}</h3>
-           <div class="ci-name">${esc(m.nombre)}</div>
-           <div class="ci-stars" title="Calidad">${estrellas(m.calidad)}</div>
-           <ul>
-             <li><strong>Calidad:</strong> ${["", "Básica", "Aceptable", "Mejor disponible"][m.calidad]}</li>
-             <li><strong>Descarga:</strong> ~${m.descargaMB} MB</li>
-             <li><strong>Memoria RAM:</strong> ${esc(m.ram)}</li>
-             <li><strong>Velocidad:</strong> ${esc(m.velocidad)}</li>
-           </ul>
-           <div class="ci-detail">${esc(m.detalle)}</div>
-           <button class="ci-btn" data-model="${m.id}">Cargar ${esc(m.nivel.toLowerCase())}</button>
-         </div>`).join("") +
+      MODELS.map(tarjeta).join("") +
       "</div>" +
       '<div id="ci-progress"></div>' +
       (error ? `<div class="ci-error">${esc(error)}</div>` : "") +
-      '<p class="ci-note"><i class="fas fa-microchip"></i> La velocidad de respuesta dependerá de tu equipo: si tu navegador puede usar la GPU (WebGPU) será mucho más rápida; de lo contrario se usará solo el procesador (CPU) y puede ser lenta.</p>' +
-      '<p class="ci-note">La primera carga descarga el modelo (puede tardar según tu conexión). Al cerrar esta ventana se libera la memoria y se borra el caché descargado. ' +
-      "Son modelos pequeños: pueden equivocarse, por eso solo reciben fragmentos del portafolio como contexto.</p></div>";
+      '<p class="ci-note"><i class="fas fa-microchip"></i> Modelos en tu navegador: la velocidad dependerá de tu equipo; si puede usar la GPU (WebGPU) serán mucho más rápidos, si no, usarán solo el procesador (CPU) y pueden ser lentos. ' +
+      "La primera carga descarga el modelo y al cerrar esta ventana se libera la memoria y se borra el caché. " +
+      "Son modelos pequeños y pueden equivocarse.</p>" +
+      '<p class="ci-note"><i class="fas fa-cloud"></i> Gemini: tu pregunta se envía a un servidor externo y a Google, que en su plan gratuito puede usarla para mejorar sus productos. ' +
+      "No escribas datos personales. Cada pregunta se responde por separado y hay un límite de consultas por visitante.</p></div>";
     root.querySelectorAll("[data-model]").forEach((b) =>
       b.addEventListener("click", () => cargarModelo(MODELS.find((m) => m.id === b.dataset.model)))
     );
@@ -456,6 +497,15 @@
   }
 
   async function cargarModelo(m) {
+    // La opcion en la nube no descarga nada
+    if (m.remoto) {
+      sessionId++;
+      modelActivo = m;
+      historial = [];
+      pantallaChat();
+      return;
+    }
+
     const mySession = ++sessionId;
     root.querySelectorAll("[data-model]").forEach((b) => (b.disabled = true));
     const prog = root.querySelector("#ci-progress");
@@ -587,12 +637,14 @@
   }
 
   async function enviar() {
-    if (generando || !wllama) return;
+    if (generando || !modelActivo) return;
     const input = root.querySelector("#ci-input");
     const pregunta = input.value.trim();
     if (!pregunta) return;
     input.value = "";
     agregarMensaje("user", pregunta);
+
+    if (modelActivo.remoto) { await consultarNube(pregunta); return; }
 
     // 1) Respuestas calculadas directamente desde data.js
     const directa = respuestaDirecta(pregunta);
@@ -651,6 +703,93 @@
       ("El modelo no pudo redactar una respuesta. Esto es lo más relevante que encontré en el portafolio:\n\n" + resultados[0].c.texto.slice(0, 600));
     burbuja.textContent = final;
     registrar(pregunta, final);
+    abortGen = null;
+    setGenerando(false);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Consulta en la nube (API query_cv)                                  */
+  /* ------------------------------------------------------------------ */
+  const MSG_INTERMITENCIA = "Gemini no está disponible en este momento (puede sufrir intermitencia). Intenta nuevamente en unos minutos o usa uno de los modelos en tu navegador.";
+
+  function espera(segundos) {
+    if (!(segundos > 0)) return "más tarde";
+    if (segundos < 90) return `en ${segundos} segundos`;
+    if (segundos < 5400) return `en ${Math.ceil(segundos / 60)} minutos`;
+    return `en ${Math.ceil(segundos / 3600)} horas`;
+  }
+
+  function mensajeError(res, datos) {
+    if (res.status === 429) return `Se alcanzó el límite de consultas a Gemini. Intenta ${espera(Number(res.headers.get("Retry-After")))} o usa uno de los modelos en tu navegador.`;
+    if (res.status === 401 || res.status === 403) return "La consulta a Gemini no está disponible desde este sitio. Usa uno de los modelos en tu navegador.";
+    if (res.status === 400 && datos && datos.error) return datos.error.mensaje;
+    return MSG_INTERMITENCIA;
+  }
+
+  // Enlaces a las fuentes citadas. Sin innerHTML: el texto viene de fuera.
+  // Se limitan para que una fuente con muchos enlaces no tape la respuesta.
+  function agregarFuentes(burbuja, fuentes) {
+    const enlaces = new Map();
+    (Array.isArray(fuentes) ? fuentes : []).forEach((f) => {
+      ((f && f.enlaces) || []).filter((l) => /^https?:\/\//i.test(l.url)).slice(0, MAX_ENLACES_POR_FUENTE).forEach((l) => {
+        if (enlaces.size < MAX_ENLACES && !enlaces.has(l.url)) enlaces.set(l.url, `${f.titulo}: ${l.texto}`);
+      });
+    });
+    if (!enlaces.size) return;
+    const caja = document.createElement("div");
+    caja.className = "ci-fuentes";
+    caja.textContent = "Fuentes:";
+    enlaces.forEach((texto, url) => {
+      const a = document.createElement("a");
+      a.href = url;
+      a.textContent = texto;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      caja.appendChild(a);
+    });
+    burbuja.appendChild(caja);
+  }
+
+  async function consultarNube(pregunta) {
+    const cortesia = respuestaCortesia(normalizar(pregunta).trim());
+    if (cortesia) { agregarMensaje("bot", cortesia); registrar(pregunta, cortesia); return; }
+
+    const burbuja = agregarMensaje("bot", "Consultando a Gemini…");
+    const mySession = sessionId;
+    const control = new AbortController();
+    let vencido = false;
+    const reloj = setTimeout(() => { vencido = true; control.abort(); }, API_TIMEOUT_MS);
+    abortGen = control;
+    setGenerando(true);
+
+    let texto, fuentes;
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + API_TOKEN, "Content-Type": "application/json" },
+        body: JSON.stringify({ pregunta }),
+        signal: control.signal,
+      });
+      const datos = await res.json().catch(() => null);
+      if (res.ok && datos && typeof datos.respuesta === "string") {
+        texto = datos.respuesta;
+        fuentes = datos.fuentes;
+      } else {
+        texto = mensajeError(res, datos);
+      }
+    } catch (err) {
+      texto = control.signal.aborted && !vencido ? "Consulta detenida." : MSG_INTERMITENCIA;
+      if (!control.signal.aborted) console.error("[Chat IA]", err);
+    } finally {
+      clearTimeout(reloj);
+    }
+    if (mySession !== sessionId) return; // se cerro el modal o se cambio de modelo
+
+    burbuja.textContent = texto;
+    agregarFuentes(burbuja, fuentes);
+    const sc = root.querySelector("#ci-scroll");
+    sc.scrollTop = sc.scrollHeight;
+    registrar(pregunta, texto);
     abortGen = null;
     setGenerando(false);
   }
